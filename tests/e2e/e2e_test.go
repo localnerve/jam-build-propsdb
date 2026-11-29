@@ -101,7 +101,11 @@ func testHealthCheck(t *testing.T, tc *helpers.TestContainers) {
 	if err != nil {
 		t.Fatalf("Failed to connect to test database: %v", err)
 	}
-	defer database.Close(gormDB)
+	defer func() {
+		if err := database.Close(gormDB); err != nil {
+			t.Errorf("Failed to close test database connection: %v", err)
+		}
+	}()
 
 	// 3. Perform the health check
 	result := services.HealthCheck(cfg, gormDB)
@@ -146,7 +150,11 @@ func testSwaggerUI(t *testing.T, baseURL string) {
 	if err != nil {
 		t.Fatalf("Failed to get Swagger UI: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			t.Errorf("Failed to close Swagger response body: %v", err)
+		}
+	}()
 
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("Expected status 200 for Swagger UI, got %d", resp.StatusCode)
@@ -159,7 +167,11 @@ func testPublicAPIAccess(t *testing.T, baseURL string) {
 	if err != nil {
 		t.Fatalf("Failed to access public API: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			t.Errorf("Failed to close public API response body: %v", err)
+		}
+	}()
 
 	// Should return 404 with proper JSON
 	if resp.StatusCode != 404 {

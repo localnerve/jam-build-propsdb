@@ -52,6 +52,7 @@ GOCMD := go
 DLVCMD := dlv
 NPXCMD := npx
 GODOTENVCMD := godotenv
+GOLANGCI_LINT_MODULE := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 COMPOSECMD := docker compose
 MAINCOMPOSE := $(COMPOSECMD) $(COMPOSE_BASE) $(if $(DB_COMPOSE),-f $(DB_COMPOSE))
 BUILDCMD := docker buildx build
@@ -408,11 +409,7 @@ swagger: ## Generate OpenAPI/Swagger documentation
 
 lint: ## Run linter
 	@echo "Running linter..."
-	@if ! command -v golangci-lint >/dev/null 2>&1; then \
-		echo "Installing golangci-lint..."; \
-		go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest; \
-	fi
-	@$$(go env GOPATH)/bin/golangci-lint run ./...
+	GOTOOLCHAIN=go$(GO_VERSION)+auto $(GOCMD) run $(GOLANGCI_LINT_MODULE) run ./...
 
 fmt: ## Format code
 	@echo "Formatting code..."
@@ -426,8 +423,8 @@ check: fmt vet lint ## Run all code quality checks
 
 install-tools: ## Install tools
 	@echo "Installing tools..."
-	go install github.com/swaggo/swag/cmd/swag@latest
-	go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-	go install github.com/joho/godotenv/cmd/godotenv@latest
+	$(GOCMD) install github.com/swaggo/swag/cmd/swag@latest
+	GOTOOLCHAIN=go$(GO_VERSION)+auto $(GOCMD) install $(GOLANGCI_LINT_MODULE)
+	$(GOCMD) install github.com/joho/godotenv/cmd/godotenv@latest
 
 .DEFAULT_GOAL := help

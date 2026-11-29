@@ -41,7 +41,11 @@ func ParseJSON(t *testing.T, resp *http.Response, target any) {
 	if err != nil {
 		t.Fatalf("Failed to read response body: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			t.Errorf("Failed to close response body: %v", err)
+		}
+	}()
 
 	if err := json.Unmarshal(body, target); err != nil {
 		t.Fatalf("Failed to decode JSON: %v. Body: %s", err, string(body))
@@ -55,7 +59,11 @@ func AssertNoContent(t *testing.T, resp *http.Response) {
 	if err != nil {
 		t.Fatalf("Failed to read response body: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			t.Errorf("Failed to close response body: %v", err)
+		}
+	}()
 
 	if len(body) > 0 {
 		t.Errorf("Expected empty body for 204 No Content, got: %s", string(body))

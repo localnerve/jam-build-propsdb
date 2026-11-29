@@ -26,7 +26,7 @@ func (j *JSON) Scan(value any) error {
 // GormDBDataType ensures the correct data type is used for each database driver.
 // This resolves the issue where MSSQL does not support the 'json' data type.
 func (JSON) GormDBDataType(db *gorm.DB, field *schema.Field) string {
-	switch db.Dialector.Name() {
+	switch db.Name() {
 	case "mysql":
 		return "JSON"
 	case "postgres":

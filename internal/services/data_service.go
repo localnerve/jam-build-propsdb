@@ -515,7 +515,7 @@ func SetUserProperties(db *gorm.DB, userID, documentName string, version uint64,
 
 // withLocking applies the correct locking clause based on the database driver (MSSQL vs others)
 func withLocking(db *gorm.DB) *gorm.DB {
-	if db.Dialector.Name() == "sqlserver" || db.Dialector.Name() == "mssql" {
+	if db.Name() == "sqlserver" || db.Name() == "mssql" {
 		return db.Clauses(hints.New("WITH (UPDLOCK, ROWLOCK)"))
 	}
 	return db.Clauses(clause.Locking{Strength: "UPDATE"})

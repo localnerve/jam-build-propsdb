@@ -38,7 +38,7 @@ A high-performance data service built with Go and Fiber, serving as a drop-in re
 
 #### Prerequisites
 
-- Go 1.26.0 or higher
+- Go 1.27.4 or higher
 - Docker Desktop
 - Node 24.12.0 or higher
 - GNU Make 4.4.1
@@ -56,6 +56,10 @@ cd jam-build-propsdb
 make deps
 make install-tools
 ```
+
+`make lint` runs the latest golangci-lint v2 with the Go toolchain specified in
+`go.mod`, independently of any linter on `PATH`. Resolving `@latest` may require
+network access, and new linter releases can introduce additional findings.
 
 3. Build and run the full service:
 ```bash

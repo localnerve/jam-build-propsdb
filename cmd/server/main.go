@@ -74,14 +74,22 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to connect to app database at startup: %v", err)
 	}
-	defer database.Close(appDB)
+	defer func() {
+		if err := database.Close(appDB); err != nil {
+			log.Printf("Failed to close app database connection: %v", err)
+		}
+	}()
 
 	// Connect to database (user pool)
 	userDB, err := database.ConnectUser(cfg)
 	if err != nil {
 		log.Fatalf("Failed to connect to user database at startup: %v", err)
 	}
-	defer database.Close(userDB)
+	defer func() {
+		if err := database.Close(userDB); err != nil {
+			log.Printf("Failed to close user database connection: %v", err)
+		}
+	}()
 
 	// Run auto-migrations
 	if err := database.AutoMigrate(appDB); err != nil {
