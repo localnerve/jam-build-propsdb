@@ -99,7 +99,11 @@ func TestWithMariaDB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to connect to database: %v", err)
 	}
-	defer database.Close(db)
+	defer func() {
+		if err := database.Close(db); err != nil {
+			t.Errorf("Failed to close test database connection: %v", err)
+		}
+	}()
 
 	// Run migrations
 	if err := database.AutoMigrate(db); err != nil {
@@ -187,7 +191,11 @@ func TestWithPostgreSQL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to connect to database: %v", err)
 	}
-	defer database.Close(db)
+	defer func() {
+		if err := database.Close(db); err != nil {
+			t.Errorf("Failed to close test database connection: %v", err)
+		}
+	}()
 
 	// Run migrations
 	if err := database.AutoMigrate(db); err != nil {
@@ -397,7 +405,11 @@ func TestHealthCheck(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to connect to database: %v", err)
 	}
-	defer database.Close(db)
+	defer func() {
+		if err := database.Close(db); err != nil {
+			t.Errorf("Failed to close test database connection: %v", err)
+		}
+	}()
 
 	// Run health check
 	result := services.HealthCheck(cfg, db)

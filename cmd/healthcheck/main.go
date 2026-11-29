@@ -42,7 +42,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
-	defer database.Close(appDB)
+	defer func() {
+		if err := database.Close(appDB); err != nil {
+			log.Printf("Failed to close database connection: %v", err)
+		}
+	}()
 
 	// Perform health check
 	result := services.HealthCheck(cfg, appDB)

@@ -54,7 +54,9 @@ func PingService(serviceURL string, timeout time.Duration) error {
 	if err != nil {
 		return fmt.Errorf("failed to connect to %s: %w", address, err)
 	}
-	defer conn.Close()
+	if err := conn.Close(); err != nil {
+		return fmt.Errorf("failed to close connection to %s: %w", address, err)
+	}
 
 	return nil
 }

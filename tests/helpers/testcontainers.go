@@ -27,6 +27,7 @@ package helpers
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/netip"
 	"os"
@@ -78,7 +79,9 @@ func (tc *TestContainers) Terminate(t *testing.T) {
 				if _, killErr := cli.ContainerKill(ctx, tc.PropsDBContainer.GetContainerID(), options); killErr != nil {
 					logMessage(t, "Warning: Failed to signal PropsDB container via Docker API: %v", killErr)
 				}
-				cli.Close()
+				if err := cli.Close(); err != nil {
+					logMessage(t, "Warning: Failed to close Docker client after signaling: %v", err)
+				}
 			} else {
 				logMessage(t, "Warning: Failed to create Docker client for signaling: %v", err)
 			}
@@ -138,7 +141,11 @@ func (tc *TestContainers) collectCoverage(t *testing.T) {
 		logMessage(t, "CRITICAL: Failed to create Docker client for extraction: %v", err)
 		return
 	}
-	defer cli.Close()
+	defer func() {
+		if err := cli.Close(); err != nil {
+			logMessage(t, "Failed to close Docker client after coverage extraction: %v", err)
+		}
+	}()
 
 	copyOptions := client.CopyFromContainerOptions{
 		SourcePath: "/app/coverage",
@@ -148,7 +155,11 @@ func (tc *TestContainers) collectCoverage(t *testing.T) {
 		logMessage(t, "CRITICAL: CopyFromContainer failed: %v", err)
 		return
 	}
-	defer copyResult.Content.Close()
+	defer func() {
+		if err := copyResult.Content.Close(); err != nil {
+			logMessage(t, "Failed to close coverage archive: %v", err)
+		}
+	}()
 	logMessage(t, "  Docker API reports path stat: size=%d, name=%s", copyResult.Stat.Size, copyResult.Stat.Name)
 
 	// Untar the content into the local coverage directory
@@ -206,10 +217,15 @@ func (tc *TestContainers) collectCoverage(t *testing.T) {
 				logMessage(t, "  ERROR: Failed to create file %s: %v", target, err)
 				return
 			}
-			n, err := io.Copy(f, tr)
-			f.Close()
-			if err != nil {
-				logMessage(t, "  ERROR: Failed to copy file content to %s: %v", target, err)
+			n, copyErr := io.Copy(f, tr)
+			closeErr := f.Close()
+			if copyErr != nil {
+				logMessage(t, "  ERROR: Failed to copy file content to %s: %v", target, copyErr)
+			}
+			if closeErr != nil {
+				logMessage(t, "  ERROR: Failed to close file %s: %v", target, closeErr)
+			}
+			if copyErr != nil || closeErr != nil {
 				return
 			}
 			logMessage(t, "  Extracted %d bytes to %s", n, target)
@@ -513,8 +529,9 @@ func getDBInitEnvMap(dbType string) map[string]string {
 			"POSTGRES_USER":     os.Getenv("DB_APP_USER"),
 			"POSTGRES_DB":       os.Getenv("DB_APP_DATABASE"),
 		}
-	default:
 	case "mariadb", "mysql":
+		fallthrough
+	default:
 		return map[string]string{
 			"MYSQL_ROOT_PASSWORD": os.Getenv("DB_ROOT_PASSWORD"),
 			"MYSQL_DATABASE":      os.Getenv("DB_APP_DATABASE"),
@@ -522,7 +539,6 @@ func getDBInitEnvMap(dbType string) map[string]string {
 			"MYSQL_PASSWORD":      os.Getenv("DB_APP_PASSWORD"),
 		}
 	}
-	return nil
 }
 
 func performMySqlDBInit(t *testing.T, testContainers *TestContainers, dbHost string, dbPort string) error {
@@ -531,7 +547,11 @@ func performMySqlDBInit(t *testing.T, testContainers *TestContainers, dbHost str
 		testContainers.Terminate(t)
 		exitWithError(t, err, "Failed to connect to MariaDB for setup")
 	}
-	defer db.Close()
+	defer func() {
+		if err := db.Close(); err != nil {
+			logMessage(t, "Failed to close database connection after setup: %v", err)
+		}
+	}()
 
 	// Wait for connection to be really ready
 	for range 30 {
@@ -596,7 +616,7 @@ func performMySqlDBInit(t *testing.T, testContainers *TestContainers, dbHost str
 }
 
 func performPostgresDBInit(_ *testing.T, _ *TestContainers, _ string, _ string) error {
-	return fmt.Errorf("Postgres not fully supported yet")
+	return fmt.Errorf("postgres not fully supported yet")
 }
 
 func executeSQL(db *sql.DB, sql string) error {
@@ -675,9 +695,11 @@ func imageExists(ctx context.Context, imageName string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer cli.Close()
 
 	imageListResult, err := cli.ImageList(ctx, client.ImageListOptions{})
+	if closeErr := cli.Close(); closeErr != nil {
+		err = errors.Join(err, fmt.Errorf("failed to close Docker client: %w", closeErr))
+	}
 	if err != nil {
 		return false, err
 	}
