@@ -1,6 +1,6 @@
 {
   "name": "jam-build-propsdb",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "The e2e test harness for propsdb, the multi-user, concurrent, RBAC property api service in go fiber",
   "scripts": {
     "test": "echo See the Makefile for tests and support commands: make test-e2e-js"
@@ -22,7 +22,7 @@
   "type": "module",
   "devDependencies": {
     "@localnerve/authorizer-js": "^1.0.7",
-    "@localnerve/debug": "^1.0.17",
-    "@playwright/test": "^1.65.1"
+    "@localnerve/debug": "^1.0.18",
+    "@playwright/test": "^1.66.0"
   }
 }
